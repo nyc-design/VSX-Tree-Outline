@@ -149,6 +149,8 @@ export function activate(context) {
     if (document?.languageId !== 'markdown') return vscode.window.showInformationMessage('Open a Markdown file to show it as a board.');
     return board.open(document);
   });
+  register('treeOutline.board.copyImage', (image) => board.copyImage(image));
+  register('treeOutline.board.openImage', (image) => board.openImage(image));
   register('treeOutline.copyTree', () => {
     const document = activeOutline();
     if (!document) return vscode.window.showInformationMessage('Open a Markdown or text file with an outline to copy its tree.');

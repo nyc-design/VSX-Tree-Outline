@@ -41,13 +41,14 @@ VS Code's own Markdown preview (**Markdown: Open Preview to the Side**) also sho
 
 ## Board preview
 
-**Tree Outline: Open Board Preview to the Side** (the layout icon in a Markdown file's title bar) shows the same rendering in a page of Tree Outline's own. The built-in Markdown extension still renders the file, with every extension's additions, and the page loads the styles and scripts its preview loads. On top of that:
+**Tree Outline: Open Board Preview to the Side** (the layout icon in a Markdown file's title bar) shows the same rendering in a page of Tree Outline's own. The built-in Markdown extension still renders the file, with every extension's additions, and the page is built like its preview: it runs the built-in preview's own page script and follows its settings. So links, in-page anchors, copy buttons on code blocks, the active line marker, the image menu (**Copy Image**, **Open Image**), double-click to the editor, Find and restoring after a reload work as they do there. On top of that:
 
 - Ticking a checkbox ticks it in the file, and the board and editor stay where they were.
-- Code and tree blocks have the built-in preview's copy button.
 - The **Card width** slider sets how narrow cards get, so more or fewer fit side by side.
-- Scrolling is synced both ways, as in the built-in preview (`markdown.preview.scrollPreviewWithEditor` and `markdown.preview.scrollEditorWithPreview`). With cards side by side, the leftmost card at the top sets the editor's position. Double-clicking in the board puts the cursor on that line.
+- Scrolling is synced both ways, as in the built-in preview (`markdown.preview.scrollPreviewWithEditor` and `markdown.preview.scrollEditorWithPreview`). With cards side by side, the leftmost card at the top sets the editor's position.
 - Like the tree preview, the board follows you to another Markdown file with a ` ```tree ` block and stays put for other files.
+
+Differences from the built-in preview: the board always uses the strict content security policy and ignores **Markdown: Change Preview Security Settings**, and front matter has no settings menu.
 
 ## Development
 

@@ -58,9 +58,14 @@
     }
   }
   // The previews add content after this script runs (the built-in one on load, the board on each render),
-  // and redraw parts of it, e.g. Mermaid. Packing right away, before the browser lays the page out, keeps
-  // new cards from being 1px tall for a frame, which would shrink the page and reset its scroll to the top.
-  // Style changes made here aren't child changes, so they don't trigger this again.
-  new MutationObserver(update).observe(document.documentElement, { childList: true, subtree: true });
+  // and update it in place (morphdom), which edits text and drops the styles set here without adding
+  // elements. Packing right away, before the browser lays the page out, keeps cards from being 1px tall
+  // for a frame, which would shrink the page and reset its scroll to the top. The changes update() makes
+  // itself are taken off the queue, so they don't run it again.
+  const changes = new MutationObserver(() => {
+    update();
+    changes.takeRecords();
+  });
+  changes.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] });
   update();
 })();

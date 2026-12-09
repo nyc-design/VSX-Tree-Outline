@@ -18,7 +18,8 @@
   "activationEvents": [
     "onLanguage:markdown",
     "onLanguage:plaintext",
-    "onWebviewPanel:treeOutline.preview"
+    "onWebviewPanel:treeOutline.preview",
+    "onWebviewPanel:treeOutline.board"
   ],
   "main": "./dist/extension.js",
   "capabilities": {
@@ -58,6 +59,14 @@
         "command": "treeOutline.newOutline",
         "title": "New Outline",
         "category": "Tree Outline"
+      },
+      {
+        "command": "treeOutline.board.copyImage",
+        "title": "Copy Image"
+      },
+      {
+        "command": "treeOutline.board.openImage",
+        "title": "Open Image"
       }
     ],
     "menus": {
@@ -71,6 +80,26 @@
           "command": "treeOutline.openBoard",
           "when": "editorLangId == markdown",
           "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "treeOutline.board.copyImage",
+          "when": "false"
+        },
+        {
+          "command": "treeOutline.board.openImage",
+          "when": "false"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "treeOutline.board.copyImage",
+          "when": "webviewId == 'treeOutline.board' && (webviewSection == 'image' || webviewSection == 'localImage')"
+        },
+        {
+          "command": "treeOutline.board.openImage",
+          "when": "webviewId == 'treeOutline.board' && webviewSection == 'localImage'"
         }
       ]
     },

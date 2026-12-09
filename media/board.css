@@ -1,6 +1,14 @@
 /* The board preview's own parts (src/board.js); the Markdown is styled by the built-in preview's styles
    and media/markdown-preview.css. */
 
+/* The built-in preview's script updates the page in place, and the cards' row spans (media/cards.js) are set
+   again right after. Scroll anchoring would move the page during that, and the scroll sync would move the
+   editor with it, e.g. when ticking a checkbox. */
+html,
+body {
+  overflow-anchor: none;
+}
+
 body {
   padding-top: 0;
 }
