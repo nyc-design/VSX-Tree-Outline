@@ -42,9 +42,9 @@ test('a ```tree block shows its tree, and other fences are left to the preview',
 
 test('an outline file\'s ## sections become cards, with the text above them outside the board', () => {
   const html = preview().render(IDEAS);
-  assert.match(html, /<h1>Gamer<\/h1>\n<p>Notes on the plan.<\/p>\n<div class="tree-outline-board" style="--tree-outline-card-width: 200px">\n<section class="tree-outline-card">\n<h2>Files<\/h2>/);
+  assert.match(html, /<h1>Gamer<\/h1>\n<p>Notes on the plan.<\/p>\n<div class="tree-outline-board" style="--tree-outline-card-width: 200px">\n<section class="tree-outline-card"><div class="tree-outline-card-body">\n<h2>Files<\/h2>/);
   assert.equal(html.match(/<section class="tree-outline-card">/g).length, 3);
-  assert.match(html, /<\/ul>\n<\/section>\n<\/div>\n$/);
+  assert.match(html, /<\/ul>\n<\/div><\/section>\n<\/div>\n$/);
 });
 
 test('board is auto for files with a ```tree block, and can be always or never', () => {

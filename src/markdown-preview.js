@@ -13,6 +13,10 @@ export function usesBoard(tokens, board) {
   return tokens.some((token) => token.type === 'fence' && isTreeFence(token.info));
 }
 
+// A card's body holds its text, sized to the card's width (media/markdown-preview.css).
+const CARD_OPEN = '<section class="tree-outline-card"><div class="tree-outline-card-body">\n';
+const CARD_CLOSE = '</div></section>\n';
+
 // Wraps each top-level ## section in a card, and the cards in one board. Text before the first ##
 // (a # title, an introduction) stays above the board at full width. cardWidth is the narrowest a card
 // gets before the board drops a column, in pixels.
@@ -20,17 +24,17 @@ function wrapSections(state, board, cardWidth) {
   const { tokens } = state;
   if (!usesBoard(tokens, board)) return;
   const html = (content) => Object.assign(new state.Token('html_block', '', 0), { content });
-  const open = `<div class="tree-outline-board" style="--tree-outline-card-width: ${cardWidth}px">\n<section class="tree-outline-card">\n`;
+  const open = `<div class="tree-outline-board" style="--tree-outline-card-width: ${cardWidth}px">\n${CARD_OPEN}`;
   const wrapped = [];
   let cards = 0;
   for (const token of tokens) {
     if (token.type === 'heading_open' && token.tag === 'h2' && token.level === 0) {
-      wrapped.push(html(cards ? '</section>\n<section class="tree-outline-card">\n' : open));
+      wrapped.push(html(cards ? `${CARD_CLOSE}${CARD_OPEN}` : open));
       cards += 1;
     }
     wrapped.push(token);
   }
-  if (cards) wrapped.push(html('</section>\n</div>\n'));
+  if (cards) wrapped.push(html(`${CARD_CLOSE}</div>\n`));
   state.tokens = wrapped;
 }
 

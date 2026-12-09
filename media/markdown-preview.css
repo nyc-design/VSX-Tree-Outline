@@ -34,17 +34,25 @@ body:has(.tree-outline-board) {
   padding: 0 12px 4px;
   border: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35));
   border-radius: 6px;
+  container-type: inline-size;
 }
 
-.tree-outline-card > h2 {
+/* Text shrinks with its card: full size (markdown.preview.fontSize, 14px by default) while the card's inside
+   is 240px wide or more, then 5.8% of that width, e.g. 9.3px at 160px, down to 8px. Headings, code and
+   checkboxes are sized in em, so they shrink along with it. */
+.tree-outline-card-body {
+  font-size: clamp(8px, 5.8cqi, var(--markdown-font-size, 14px));
+}
+
+.tree-outline-card-body > h2 {
   margin-top: 12px;
   padding-bottom: 4px;
 }
 
 /* A wide tree or diagram scrolls inside its card instead of stretching the column. */
-.tree-outline-card > pre,
-.tree-outline-card > .mermaid,
-.tree-outline-card > .mermaid-wrapper {
+.tree-outline-card-body > pre,
+.tree-outline-card-body > .mermaid,
+.tree-outline-card-body > .mermaid-wrapper {
   overflow-x: auto;
 }
 
@@ -58,6 +66,10 @@ body:has(.tree-outline-board) {
 }
 
 .task-list-item-checkbox {
+  /* Form controls don't inherit font-size, which the em sizes below need. */
+  font-size: inherit;
+  width: 0.9em;
+  height: 0.9em;
   margin: 0 0.4em 0.2em -1.3em;
   vertical-align: middle;
 }
