@@ -32,6 +32,9 @@
     "markdown.previewStyles": [
       "./media/markdown-preview.css"
     ],
+    "markdown.previewScripts": [
+      "./media/cards.js"
+    ],
     "commands": [
       {
         "command": "treeOutline.openPreview",
@@ -119,7 +122,7 @@
           "default": 180,
           "minimum": 120,
           "maximum": 600,
-          "markdownDescription": "The narrowest a board card gets, in pixels, before the board drops a column. Smaller fits more cards side by side; a wide tree or diagram scrolls inside its card. The board preview's slider sets it."
+          "markdownDescription": "The narrowest a board card gets, in pixels, before the board drops a column. Smaller fits more cards side by side; a wide tree or code block shrinks its text to fit its card, then scrolls inside it. The board preview's slider sets it."
         }
       }
     }

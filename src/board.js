@@ -2,7 +2,7 @@
 // extension's markdown-it plugins, including ours), and this panel shows that HTML in a page of its own,
 // loaded with the same styles and scripts the built-in preview loads (e.g. built-in Mermaid). Owning the
 // page adds what the built-in preview can't: ticking a checkbox edits the file, a slider sets the card
-// width, scrolling follows the editor's cursor to its card, and the panel follows outline files.
+// width, and the panel follows outline files. Scrolling is synced both ways, as in the built-in preview.
 import * as vscode from 'vscode';
 import { toggleTask } from './outline.js';
 
@@ -10,6 +10,8 @@ const VIEW_TYPE = 'treeOutline.board';
 const BUILT_IN_MARKDOWN = 'vscode.markdown-language-features';
 // Waits this long after a keystroke before rendering again, so typing stays smooth.
 const RENDER_DELAY_MS = 120;
+// The editor ignores its own scroll events this long after the board scrolled it, so the two don't chase each other.
+const SCROLL_ECHO_MS = 150;
 export const CARD_WIDTH = { min: 120, max: 600, fallback: 180 };
 export const clampCardWidth = (value) => Math.max(CARD_WIDTH.min, Math.min(CARD_WIDTH.max, Math.round(Number(value)) || CARD_WIDTH.fallback));
 
@@ -43,6 +45,18 @@ export function createBoard(context, { follows, cardWidth, setCardWidth }) {
   let source = null;
   let renderTimer = null;
   let rendering = Promise.resolve();
+  // A freshly loaded page starts at the editor's scroll position.
+  let firstRender = true;
+  let boardScrolledEditorAt = 0;
+
+  const sourceEditor = () => vscode.window.visibleTextEditors.find((editor) => editor.document === source);
+  const previewSetting = (name) => vscode.workspace.getConfiguration('markdown.preview', source?.uri).get(name);
+  // The built-in preview's markdown.preview.fontFamily, fontSize and lineHeight settings, as CSS variables.
+  const fontVariables = () => ({
+    '--markdown-font-family': previewSetting('fontFamily') || undefined,
+    '--markdown-font-size': Number(previewSetting('fontSize')) > 0 ? `${Number(previewSetting('fontSize'))}px` : undefined,
+    '--markdown-line-height': Number(previewSetting('lineHeight')) > 0 ? String(Number(previewSetting('lineHeight'))) : undefined,
+  });
 
   async function render() {
     if (!panel || !source) return;
@@ -50,16 +64,31 @@ export function createBoard(context, { follows, cardWidth, setCardWidth }) {
     const html = await vscode.commands.executeCommand('markdown.api.render', document);
     if (!panel || document !== source) return;
     panel.title = `Board: ${document.uri.path.split('/').pop()}`;
-    panel.webview.postMessage({ type: 'render', html, lineCount: document.lineCount, cardWidth: cardWidth() });
+    const scrollLine = firstRender ? sourceEditor()?.visibleRanges[0]?.start.line : undefined;
+    firstRender = false;
+    panel.webview.postMessage({ type: 'render', html, cardWidth: cardWidth(), fonts: fontVariables(), scrollLine });
   }
   const scheduleRender = (delay = RENDER_DELAY_MS) => {
     clearTimeout(renderTimer);
     renderTimer = setTimeout(() => { rendering = rendering.then(render, render); }, delay);
   };
 
-  // The cursor's line, so the page can bring its card or paragraph into view.
-  function reveal(editor) {
-    if (panel && editor?.document === source) panel.webview.postMessage({ type: 'reveal', line: editor.selection.active.line });
+  // The editor's top line, so the page scrolls to the card or paragraph that line is in.
+  function scrollBoard(editor) {
+    if (!panel || editor.document !== source || Date.now() - boardScrolledEditorAt < SCROLL_ECHO_MS) return;
+    if (!previewSetting('scrollPreviewWithEditor')) return;
+    const top = editor.visibleRanges[0]?.start.line;
+    if (top !== undefined) panel.webview.postMessage({ type: 'scrollToLine', line: top });
+  }
+
+  // Scrolls the editor so line (fractional, e.g. 12.5 is halfway through line 12) is at its top, as the built-in preview does.
+  function scrollEditor(line) {
+    const editor = sourceEditor();
+    if (!editor || typeof line !== 'number' || !Number.isFinite(line) || !previewSetting('scrollEditorWithPreview')) return;
+    const sourceLine = Math.max(0, Math.min(Math.floor(line), source.lineCount - 1));
+    const column = Math.floor((line - sourceLine) * source.lineAt(sourceLine).text.length);
+    boardScrolledEditorAt = Date.now();
+    editor.revealRange(new vscode.Range(sourceLine, column, sourceLine + 1, 0), vscode.TextEditorRevealType.AtTop);
   }
 
   function page(webview) {
@@ -99,6 +128,7 @@ ${scripts.map(({ uri, type }) => `<script async nonce="${nonce}"${type ? ` type=
       enableScripts: true,
       localResourceRoots: [context.extensionUri, ...roots, ...folders, vscode.Uri.joinPath(source.uri, '..')],
     };
+    firstRender = true;
     panel.webview.html = page(panel.webview);
   }
 
@@ -108,6 +138,7 @@ ${scripts.map(({ uri, type }) => `<script async nonce="${nonce}"${type ? ` type=
     if (message.type === 'cardWidth') await setCardWidth(clampCardWidth(message.value));
     if (message.type === 'openLink') await openLink(message.href);
     if (message.type === 'showLine') await showLine(message.line);
+    if (message.type === 'scrollEditor') scrollEditor(message.line);
   }
 
   // Ticks or unticks the task on line. A line that is no longer a task (the file changed) is left alone.
@@ -145,11 +176,13 @@ ${scripts.map(({ uri, type }) => `<script async nonce="${nonce}"${type ? ` type=
       const sameFolder = source && vscode.Uri.joinPath(source.uri, '..').toString() === vscode.Uri.joinPath(editor.document.uri, '..').toString();
       source = editor.document;
       // Another folder needs its own resource roots and base, so the page loads again.
-      if (sameFolder) scheduleRender(0);
-      else load();
+      if (sameFolder) {
+        firstRender = true;
+        scheduleRender(0);
+      } else load();
     }),
     vscode.workspace.onDidChangeTextDocument(({ document }) => { if (document === source) scheduleRender(); }),
-    vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => reveal(textEditor)),
+    vscode.window.onDidChangeTextEditorVisibleRanges(({ textEditor }) => scrollBoard(textEditor)),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration('treeOutline') || event.affectsConfiguration('markdown')) scheduleRender(0);
     }),

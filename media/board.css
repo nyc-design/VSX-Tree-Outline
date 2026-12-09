@@ -13,11 +13,17 @@ body {
   justify-content: flex-end;
   padding: 6px 0;
   background: var(--vscode-editor-background);
+  /* A see-through editor background (e.g. Background Images) is transparent; the blur keeps cards scrolling
+     under the bar from showing through its text. */
+  backdrop-filter: blur(12px);
   font-size: 12px;
+}
+
+.tree-outline-toolbar label {
   opacity: 0.75;
 }
 
-.tree-outline-toolbar:hover {
+.tree-outline-toolbar:hover label {
   opacity: 1;
 }
 
