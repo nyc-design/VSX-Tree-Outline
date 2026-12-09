@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyEdits, outlineAt, treeOutputEdits } from '../src/outline.js';
+import { applyEdits, followsFile, outlineAt, treeOutputEdits } from '../src/outline.js';
 import { generateTree, parseInput } from '../src/tree.js';
 
 const tree = (outline) => generateTree(parseInput(outline), { trailingDirSlash: true });
@@ -63,4 +63,11 @@ test('saving puts each tree after its block, and saving again changes nothing', 
   const changed = saved.replace('  src', '  lib');
   assert.equal(applyEdits(changed, treeOutputEdits(changed, tree)), saved.replaceAll('src', 'lib'));
   assert.equal(outlineAt(saved, 8), 'app\n  src');
+});
+
+test('the preview follows text files and Markdown files with a ```tree block, not other Markdown', () => {
+  assert.ok(followsFile('plaintext', 'app\n  src'));
+  assert.ok(followsFile('markdown', DOCUMENT));
+  assert.ok(!followsFile('markdown', '# README\n\nSome notes.'));
+  assert.ok(!followsFile('javascript', 'const a = 1;'));
 });

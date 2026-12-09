@@ -33,6 +33,12 @@ export function treeBlocks(text) {
   return blocks;
 }
 
+// Whether the preview follows a file into the editor: a plain-text file, or a Markdown file with a
+// ```tree block. Other Markdown files (a README, say) leave the preview on the outline it shows.
+export function followsFile(languageId, text) {
+  return languageId === 'plaintext' || (languageId === 'markdown' && treeBlocks(text).length > 0);
+}
+
 // The outline to show for the cursor on line: the block it is in or below, the first block when it is
 // above them all, or the whole text when there are no blocks.
 export function outlineAt(text, line) {
