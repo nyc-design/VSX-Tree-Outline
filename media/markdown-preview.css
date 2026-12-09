@@ -1,0 +1,42 @@
+/* Tree Outline in the built-in Markdown preview (src/markdown-preview.js). */
+
+/* A board fills the preview's width; the preview's own body stays centered for other files. */
+body:has(.tree-outline-board) {
+  max-width: none;
+}
+
+/* Cards as wide as the pane allows, at least 340px each: one column in a narrow pane, several in a wide one. */
+.tree-outline-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px 24px;
+  align-items: start;
+}
+
+.tree-outline-card {
+  min-width: 0;
+  padding: 0 16px 8px;
+  border: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35));
+  border-radius: 6px;
+}
+
+/* A wide tree or diagram scrolls inside its card instead of stretching the column. */
+.tree-outline-card > pre,
+.tree-outline-card > .mermaid,
+.tree-outline-card > .mermaid-wrapper {
+  overflow-x: auto;
+}
+
+.tree-outline-diagram code {
+  white-space: pre;
+}
+
+/* @mdit/plugin-tasklist: the checkbox replaces the bullet. */
+.task-list-item {
+  list-style-type: none;
+}
+
+.task-list-item-checkbox {
+  margin: 0 0.4em 0.2em -1.3em;
+  vertical-align: middle;
+}

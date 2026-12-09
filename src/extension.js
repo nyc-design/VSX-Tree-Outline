@@ -1,10 +1,12 @@
 // Tree Outline: type an indented outline and see its tree diagram beside it as you type, like
 // tree.nathanfriend.com. The preview follows the editor in use when it holds an outline (followsFile in
 // src/outline.js) and shows the ```tree block the cursor is in. Opening the preview or copying from a
-// Markdown file without ```tree blocks treats the whole file as one outline.
+// Markdown file without ```tree blocks treats the whole file as one outline. The built-in Markdown preview
+// also draws ```tree blocks, checklists and a board of ## sections (src/markdown-preview.js).
 import * as vscode from 'vscode';
 import { generateTree, parseInput } from './tree.js';
 import { followsFile, outlineAt, treeOutputEdits } from './outline.js';
+import { treeOutlinePlugin } from './markdown-preview.js';
 
 const VIEW_TYPE = 'treeOutline.preview';
 const OUTLINE_LANGUAGES = ['markdown', 'plaintext'];
@@ -160,6 +162,15 @@ export function activate(context) {
       return vscode.TextEdit.replace(new vscode.Range(from, 0, to, 0), lines.join(eol) + eol);
     })));
   }));
+
+  // The Markdown preview reads the settings on each render, so a change only needs a refresh.
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((event) => {
+    if (event.affectsConfiguration('treeOutline')) vscode.commands.executeCommand('markdown.preview.refresh');
+  }));
+  // The built-in Markdown preview calls extendMarkdownIt (package.json: markdown.markdownItPlugins).
+  return {
+    extendMarkdownIt: (md) => md.use(treeOutlinePlugin, { render: (outline) => render(outline), board: () => settings().get('board') }),
+  };
 }
 
 export function deactivate() {}

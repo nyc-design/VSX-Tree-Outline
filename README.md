@@ -30,6 +30,14 @@ becomes
 - The preview's switches match the website's: **Fancy** (`├──` or ASCII `|--`), **Full path**, **Trailing /** and **Root .**. They are the `treeOutline.*` settings.
 - With `treeOutline.writeOnSave` on, saving a Markdown file puts each ` ```tree ` block's tree in a ` ```tree-output ` block right after it, so the file holds both.
 
+## In the Markdown preview
+
+VS Code's own Markdown preview (**Markdown: Open Preview to the Side**) also shows a file's trees, so one file can hold a tree, a ` ```mermaid ` flow (built into VS Code 1.149 and later) and a checklist, all live as you type.
+
+- A ` ```tree ` block shows its tree, drawn with the `treeOutline.*` settings.
+- `- [ ]` and `- [x]` items show checkboxes.
+- Each `##` section becomes a card, and the cards sit side by side as the pane allows (at least 340px each). Text before the first `##` stays above them. `treeOutline.board` picks the files: `auto` (Markdown files with a ` ```tree ` block), `always` or `never`.
+
 ## Development
 
 ```sh

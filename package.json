@@ -2,7 +2,7 @@
   "name": "tree-outline",
   "displayName": "Tree Outline",
   "description": "Type an indented outline and see its folder tree diagram beside it as you type, like tree.nathanfriend.com. Copy it, or keep it in the Markdown file.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "nyc-design",
   "license": "MIT",
   "repository": {
@@ -28,6 +28,10 @@
     "virtualWorkspaces": true
   },
   "contributes": {
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/markdown-preview.css"
+    ],
     "commands": [
       {
         "command": "treeOutline.openPreview",
@@ -83,6 +87,21 @@
           "type": "boolean",
           "default": false,
           "markdownDescription": "When a Markdown file is saved, put each ` ```tree ` block's tree in a ` ```tree-output ` block right after it, so the file holds both."
+        },
+        "treeOutline.board": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Markdown files with a ```tree block.",
+            "Every Markdown file with ## sections.",
+            "No Markdown file; the preview stays one column."
+          ],
+          "default": "auto",
+          "markdownDescription": "Which Markdown files the built-in Markdown preview shows as a board, with each `##` section as a card and the cards side by side."
         }
       }
     }
@@ -93,6 +112,8 @@
   },
   "devDependencies": {
     "@vscode-elements/elements": "^2.5.1",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "@mdit/plugin-tasklist": "^1.3.1",
+    "markdown-it": "^15.0.3"
   }
 }
