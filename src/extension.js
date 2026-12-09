@@ -1,10 +1,14 @@
 // Tree Outline: type an indented outline and see its tree diagram beside it as you type, like
 // tree.nathanfriend.com. The preview follows the editor in use when it holds an outline (followsFile in
 // src/outline.js) and shows the ```tree block the cursor is in. Opening the preview or copying from a
-// Markdown file without ```tree blocks treats the whole file as one outline.
+// Markdown file without ```tree blocks treats the whole file as one outline. The built-in Markdown preview
+// also draws ```tree blocks, checklists and a board of ## sections (src/markdown-preview.js), and the
+// board preview shows that rendering with live checkboxes and a card width slider (src/board.js).
 import * as vscode from 'vscode';
 import { generateTree, parseInput } from './tree.js';
 import { followsFile, outlineAt, treeOutputEdits } from './outline.js';
+import { treeOutlinePlugin } from './markdown-preview.js';
+import { clampCardWidth, createBoard } from './board.js';
 
 const VIEW_TYPE = 'treeOutline.preview';
 const OUTLINE_LANGUAGES = ['markdown', 'plaintext'];
@@ -127,6 +131,12 @@ function createPreview(context) {
 
 export function activate(context) {
   const preview = createPreview(context);
+  const cardWidth = () => clampCardWidth(settings().get('cardWidth'));
+  const board = createBoard(context, {
+    follows: (document) => document.languageId === 'markdown' && follows(document),
+    cardWidth,
+    setCardWidth: (width) => settings().update('cardWidth', width, vscode.ConfigurationTarget.Global),
+  });
   const activeOutline = () => {
     const document = vscode.window.activeTextEditor?.document;
     return isOutline(document) ? document : undefined;
@@ -134,6 +144,13 @@ export function activate(context) {
   const register = (id, handler) => context.subscriptions.push(vscode.commands.registerCommand(id, handler));
 
   register('treeOutline.openPreview', () => preview.open(activeOutline()));
+  register('treeOutline.openBoard', () => {
+    const document = vscode.window.activeTextEditor?.document;
+    if (document?.languageId !== 'markdown') return vscode.window.showInformationMessage('Open a Markdown file to show it as a board.');
+    return board.open(document);
+  });
+  register('treeOutline.board.copyImage', (image) => board.copyImage(image));
+  register('treeOutline.board.openImage', (image) => board.openImage(image));
   register('treeOutline.copyTree', () => {
     const document = activeOutline();
     if (!document) return vscode.window.showInformationMessage('Open a Markdown or text file with an outline to copy its tree.');
@@ -160,6 +177,20 @@ export function activate(context) {
       return vscode.TextEdit.replace(new vscode.Range(from, 0, to, 0), lines.join(eol) + eol);
     })));
   }));
+
+  // The Markdown preview reads the settings on each render, so a change only needs a refresh.
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((event) => {
+    if (event.affectsConfiguration('treeOutline')) vscode.commands.executeCommand('markdown.preview.refresh');
+  }));
+  // The built-in Markdown preview calls extendMarkdownIt (package.json: markdown.markdownItPlugins).
+  // Its markdown.api.render, which the board uses, runs the same plugins.
+  return {
+    extendMarkdownIt: (md) => md.use(treeOutlinePlugin, {
+      render: (outline) => render(outline),
+      board: () => settings().get('board'),
+      cardWidth,
+    }),
+  };
 }
 
 export function deactivate() {}

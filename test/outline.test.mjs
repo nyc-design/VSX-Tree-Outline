@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyEdits, followsFile, outlineAt, treeOutputEdits } from '../src/outline.js';
+import { applyEdits, followsFile, outlineAt, toggleTask, treeOutputEdits } from '../src/outline.js';
 import { generateTree, parseInput } from '../src/tree.js';
 
 const tree = (outline) => generateTree(parseInput(outline), { trailingDirSlash: true });
@@ -70,4 +70,13 @@ test('the preview follows text files and Markdown files with a ```tree block, no
   assert.ok(followsFile('markdown', DOCUMENT));
   assert.ok(!followsFile('markdown', '# README\n\nSome notes.'));
   assert.ok(!followsFile('javascript', 'const a = 1;'));
+});
+
+test('a task line flips between [ ] and [x], and other lines are left alone', () => {
+  assert.equal(toggleTask('- [ ] saves route'), '- [x] saves route');
+  assert.equal(toggleTask('  * [X] nested [ ] text'), '  * [ ] nested [ ] text');
+  assert.equal(toggleTask('3. [x] numbered'), '3. [ ] numbered');
+  assert.equal(toggleTask('> - [ ] quoted'), '> - [x] quoted');
+  assert.equal(toggleTask('- plain item'), null);
+  assert.equal(toggleTask('[ ] not a list'), null);
 });

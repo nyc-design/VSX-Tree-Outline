@@ -1,0 +1,51 @@
+/* The board preview's own parts (src/board.js); the Markdown is styled by the built-in preview's styles
+   and media/markdown-preview.css. */
+
+/* The built-in preview's script updates the page in place, and the cards' row spans (media/cards.js) are set
+   again right after. Scroll anchoring would move the page during that, and the scroll sync would move the
+   editor with it, e.g. when ticking a checkbox. */
+html,
+body {
+  overflow-anchor: none;
+}
+
+body {
+  padding-top: 0;
+}
+
+.tree-outline-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 0;
+  background: var(--vscode-editor-background);
+  /* A see-through editor background (e.g. Background Images) is transparent; the blur keeps cards scrolling
+     under the bar from showing through its text. */
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+}
+
+.tree-outline-toolbar label {
+  opacity: 0.75;
+}
+
+.tree-outline-toolbar:hover label {
+  opacity: 1;
+}
+
+.tree-outline-toolbar label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tree-outline-toolbar input[type="range"] {
+  width: 140px;
+}
+
+/* Ticking edits the file, so the boxes are live here (the built-in preview's are read-only). */
+.markdown-body input.task-list-item-checkbox {
+  cursor: pointer;
+}

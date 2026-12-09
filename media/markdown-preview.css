@@ -1,0 +1,75 @@
+/* Tree Outline in the built-in Markdown preview (src/markdown-preview.js). */
+
+/* A board fills the preview's width, with a narrower margin than the preview's 26px; the preview's own
+   body stays as it is for other files. */
+body:has(.tree-outline-board) {
+  max-width: none;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* Cards at least --tree-outline-card-width (treeOutline.cardWidth) wide: as many columns as the pane fits.
+   Each card goes in the column with the most room, so cards of different heights pack without gaps: CSS
+   masonry (grid-lanes) where supported, otherwise media/cards.js spans 1px rows to each card's height. */
+.tree-outline-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tree-outline-card-width, 180px)), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+@supports (display: grid-lanes) {
+  .tree-outline-board {
+    display: grid-lanes;
+  }
+}
+
+.tree-outline-packed .tree-outline-board {
+  grid-auto-rows: 1px;
+  row-gap: 0;
+}
+
+.tree-outline-card {
+  min-width: 0;
+  padding: 0 12px 4px;
+  border: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35));
+  border-radius: 6px;
+  container-type: inline-size;
+}
+
+/* Text shrinks with its card: full size (markdown.preview.fontSize, 14px by default) while the card's inside
+   is 240px wide or more, then 5.8% of that width, e.g. 9.3px at 160px, down to 8px. Headings, code and
+   checkboxes are sized in em, so they shrink along with it. */
+.tree-outline-card-body {
+  font-size: clamp(8px, 5.8cqi, var(--markdown-font-size, 14px));
+}
+
+.tree-outline-card-body > h2 {
+  margin-top: 12px;
+  padding-bottom: 4px;
+}
+
+/* A wide tree or diagram scrolls inside its card instead of stretching the column. */
+.tree-outline-card-body > pre,
+.tree-outline-card-body > .mermaid,
+.tree-outline-card-body > .mermaid-wrapper {
+  overflow-x: auto;
+}
+
+.tree-outline-diagram code {
+  white-space: pre;
+}
+
+/* @mdit/plugin-tasklist: the checkbox replaces the bullet. */
+.task-list-item {
+  list-style-type: none;
+}
+
+.task-list-item-checkbox {
+  /* Form controls don't inherit font-size, which the em sizes below need. */
+  font-size: inherit;
+  width: 0.9em;
+  height: 0.9em;
+  margin: 0 0.4em 0.2em -1.3em;
+  vertical-align: middle;
+}

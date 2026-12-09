@@ -72,3 +72,12 @@ export function applyEdits(text, edits) {
   for (const { from, to, lines: replacement } of [...edits].reverse()) lines.splice(from, to - from, ...replacement);
   return lines.join('\n');
 }
+
+// A task list line with its box flipped, e.g. '  - [ ] saves' → '  - [x] saves' and back, or null when
+// line isn't a task. Blockquoted items ('> - [ ] a') are tasks too.
+const TASK = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\])/;
+export function toggleTask(line) {
+  const match = TASK.exec(line);
+  if (!match) return null;
+  return `${match[1]}${match[2] === ' ' ? 'x' : ' '}${match[3]}${line.slice(match[0].length)}`;
+}

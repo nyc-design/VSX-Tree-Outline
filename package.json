@@ -2,7 +2,7 @@
   "name": "tree-outline",
   "displayName": "Tree Outline",
   "description": "Type an indented outline and see its folder tree diagram beside it as you type, like tree.nathanfriend.com. Copy it, or keep it in the Markdown file.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "nyc-design",
   "license": "MIT",
   "repository": {
@@ -18,7 +18,8 @@
   "activationEvents": [
     "onLanguage:markdown",
     "onLanguage:plaintext",
-    "onWebviewPanel:treeOutline.preview"
+    "onWebviewPanel:treeOutline.preview",
+    "onWebviewPanel:treeOutline.board"
   ],
   "main": "./dist/extension.js",
   "capabilities": {
@@ -28,12 +29,25 @@
     "virtualWorkspaces": true
   },
   "contributes": {
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/markdown-preview.css"
+    ],
+    "markdown.previewScripts": [
+      "./media/cards.js"
+    ],
     "commands": [
       {
         "command": "treeOutline.openPreview",
         "title": "Open Tree Preview to the Side",
         "category": "Tree Outline",
         "icon": "$(list-tree)"
+      },
+      {
+        "command": "treeOutline.openBoard",
+        "title": "Open Board Preview to the Side",
+        "category": "Tree Outline",
+        "icon": "$(layout)"
       },
       {
         "command": "treeOutline.copyTree",
@@ -45,6 +59,14 @@
         "command": "treeOutline.newOutline",
         "title": "New Outline",
         "category": "Tree Outline"
+      },
+      {
+        "command": "treeOutline.board.copyImage",
+        "title": "Copy Image"
+      },
+      {
+        "command": "treeOutline.board.openImage",
+        "title": "Open Image"
       }
     ],
     "menus": {
@@ -53,6 +75,31 @@
           "command": "treeOutline.openPreview",
           "when": "editorLangId == markdown || editorLangId == plaintext",
           "group": "navigation"
+        },
+        {
+          "command": "treeOutline.openBoard",
+          "when": "editorLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "treeOutline.board.copyImage",
+          "when": "false"
+        },
+        {
+          "command": "treeOutline.board.openImage",
+          "when": "false"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "treeOutline.board.copyImage",
+          "when": "webviewId == 'treeOutline.board' && (webviewSection == 'image' || webviewSection == 'localImage')"
+        },
+        {
+          "command": "treeOutline.board.openImage",
+          "when": "webviewId == 'treeOutline.board' && webviewSection == 'localImage'"
         }
       ]
     },
@@ -83,6 +130,28 @@
           "type": "boolean",
           "default": false,
           "markdownDescription": "When a Markdown file is saved, put each ` ```tree ` block's tree in a ` ```tree-output ` block right after it, so the file holds both."
+        },
+        "treeOutline.board": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Markdown files with a ```tree block.",
+            "Every Markdown file with ## sections.",
+            "No Markdown file; the preview stays one column."
+          ],
+          "default": "auto",
+          "markdownDescription": "Which Markdown files the built-in Markdown preview shows as a board, with each `##` section as a card and the cards side by side."
+        },
+        "treeOutline.cardWidth": {
+          "type": "number",
+          "default": 180,
+          "minimum": 120,
+          "maximum": 600,
+          "markdownDescription": "The narrowest a board card gets, in pixels, before the board drops a column. Smaller fits more cards side by side; a wide tree or code block shrinks its text to fit its card, then scrolls inside it. The board preview's slider sets it."
         }
       }
     }
@@ -93,6 +162,8 @@
   },
   "devDependencies": {
     "@vscode-elements/elements": "^2.5.1",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "@mdit/plugin-tasklist": "^1.3.1",
+    "markdown-it": "^15.0.3"
   }
 }
