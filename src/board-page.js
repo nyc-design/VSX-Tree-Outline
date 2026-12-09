@@ -79,10 +79,53 @@ const lineOf = (element) => {
   return lined ? Number(lined.dataset.line) : null;
 };
 
+// The copy button the built-in preview puts on each code block, with its class (styled by its
+// media/markdown.css) and icon, as the board leaves out the built-in preview's script.
+const COPY_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4H2V14H11V12H4V4Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M5 2H14V11H5V2ZM6 3H13V10H6V3Z" fill="currentColor"/></svg>';
+const COPIED_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6.27 10.87L3.63 8.23L2.56 9.3L6.27 13.01L14.07 5.21L13 4.14L6.27 10.87Z" fill="currentColor"/></svg>';
+function addCopyButtons() {
+  for (const code of content.querySelectorAll('pre > code')) {
+    const button = document.createElement('button');
+    button.className = 'code-block-copy-button';
+    button.setAttribute('aria-label', 'Copy code block');
+    button.innerHTML = COPY_ICON;
+    button.addEventListener('click', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const text = code.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        // Where the clipboard API is blocked, copies a selection instead, as the built-in preview does.
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.execCommand('copy');
+        selection.removeAllRanges();
+      }
+      button.innerHTML = COPIED_ICON;
+      button.classList.add('copied');
+      setTimeout(() => {
+        button.innerHTML = COPY_ICON;
+        button.classList.remove('copied');
+      }, 2000);
+    });
+    code.parentElement.appendChild(button);
+  }
+}
+
 let widthSaveTimer = null;
+let releaseHeightTimer = null;
 window.addEventListener('message', ({ data: message }) => {
   if (message.type === 'render') {
+    // Holds the page's height while the HTML is swapped, so the scroll position isn't cut short, e.g.
+    // to the top when a ticked checkbox renders the page again.
+    const scrollTop = window.scrollY;
+    content.style.minHeight = `${content.offsetHeight}px`;
     content.innerHTML = message.html;
+    addCopyButtons();
     // The built-in renders checkboxes disabled; here a tick edits the file.
     for (const box of content.querySelectorAll('input.task-list-item-checkbox')) box.removeAttribute('disabled');
     if (!widthSaveTimer) setWidth(message.cardWidth);
@@ -94,6 +137,10 @@ window.addEventListener('message', ({ data: message }) => {
     // Preview scripts such as built-in Mermaid draw their parts again on this event, as in the built-in preview.
     window.dispatchEvent(new CustomEvent('vscode.markdown.updateContent'));
     if (message.scrollLine !== undefined) scrollToLine(message.scrollLine);
+    else if (window.scrollY !== scrollTop) scrollPageTo(scrollTop + toolbar.offsetHeight);
+    // Mermaid redraws its diagrams a moment later, so the hold lasts until it has.
+    clearTimeout(releaseHeightTimer);
+    releaseHeightTimer = setTimeout(() => { content.style.minHeight = ''; }, 1000);
   }
   if (message.type === 'scrollToLine') scrollToLine(message.line);
 });

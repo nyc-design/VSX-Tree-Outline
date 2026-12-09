@@ -43,7 +43,8 @@ VS Code's own Markdown preview (**Markdown: Open Preview to the Side**) also sho
 
 **Tree Outline: Open Board Preview to the Side** (the layout icon in a Markdown file's title bar) shows the same rendering in a page of Tree Outline's own. The built-in Markdown extension still renders the file, with every extension's additions, and the page loads the styles and scripts its preview loads. On top of that:
 
-- Ticking a checkbox ticks it in the file.
+- Ticking a checkbox ticks it in the file, and the board and editor stay where they were.
+- Code and tree blocks have the built-in preview's copy button.
 - The **Card width** slider sets how narrow cards get, so more or fewer fit side by side.
 - Scrolling is synced both ways, as in the built-in preview (`markdown.preview.scrollPreviewWithEditor` and `markdown.preview.scrollEditorWithPreview`). With cards side by side, the leftmost card at the top sets the editor's position. Double-clicking in the board puts the cursor on that line.
 - Like the tree preview, the board follows you to another Markdown file with a ` ```tree ` block and stays put for other files.

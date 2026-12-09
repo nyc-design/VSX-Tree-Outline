@@ -45,9 +45,7 @@
   });
 
   // New content (the first render, or an edit): fit and watch every block, and pack every card.
-  let scheduled = false;
   function update() {
-    scheduled = false;
     resized.disconnect();
     for (const block of document.querySelectorAll(BLOCKS)) {
       fit(block);
@@ -60,12 +58,9 @@
     }
   }
   // The previews add content after this script runs (the built-in one on load, the board on each render),
-  // and redraw parts of it, e.g. Mermaid; style changes made here aren't child changes, so they don't loop.
-  new MutationObserver(() => {
-    if (!scheduled) {
-      scheduled = true;
-      requestAnimationFrame(update);
-    }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  // and redraw parts of it, e.g. Mermaid. Packing right away, before the browser lays the page out, keeps
+  // new cards from being 1px tall for a frame, which would shrink the page and reset its scroll to the top.
+  // Style changes made here aren't child changes, so they don't trigger this again.
+  new MutationObserver(update).observe(document.documentElement, { childList: true, subtree: true });
   update();
 })();
