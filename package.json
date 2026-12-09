@@ -40,6 +40,12 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "treeOutline.openBoard",
+        "title": "Open Board Preview to the Side",
+        "category": "Tree Outline",
+        "icon": "$(layout)"
+      },
+      {
         "command": "treeOutline.copyTree",
         "title": "Copy Tree",
         "category": "Tree Outline",
@@ -56,6 +62,11 @@
         {
           "command": "treeOutline.openPreview",
           "when": "editorLangId == markdown || editorLangId == plaintext",
+          "group": "navigation"
+        },
+        {
+          "command": "treeOutline.openBoard",
+          "when": "editorLangId == markdown",
           "group": "navigation"
         }
       ]
@@ -102,6 +113,13 @@
           ],
           "default": "auto",
           "markdownDescription": "Which Markdown files the built-in Markdown preview shows as a board, with each `##` section as a card and the cards side by side."
+        },
+        "treeOutline.cardWidth": {
+          "type": "number",
+          "default": 180,
+          "minimum": 120,
+          "maximum": 600,
+          "markdownDescription": "The narrowest a board card gets, in pixels, before the board drops a column. Smaller fits more cards side by side; a wide tree or diagram scrolls inside its card. The board preview's slider sets it."
         }
       }
     }

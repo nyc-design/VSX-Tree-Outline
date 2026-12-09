@@ -36,7 +36,16 @@ VS Code's own Markdown preview (**Markdown: Open Preview to the Side**) also sho
 
 - A ` ```tree ` block shows its tree, drawn with the `treeOutline.*` settings.
 - `- [ ]` and `- [x]` items show checkboxes.
-- Each `##` section becomes a card, and the cards sit side by side as the pane allows (at least 340px each). Text before the first `##` stays above them. `treeOutline.board` picks the files: `auto` (Markdown files with a ` ```tree ` block), `always` or `never`.
+- Each `##` section becomes a card, and the cards sit side by side as the pane allows (at least `treeOutline.cardWidth` pixels each, 180 by default). Text before the first `##` stays above them. `treeOutline.board` picks the files: `auto` (Markdown files with a ` ```tree ` block), `always` or `never`.
+
+## Board preview
+
+**Tree Outline: Open Board Preview to the Side** (the layout icon in a Markdown file's title bar) shows the same rendering in a page of Tree Outline's own. The built-in Markdown extension still renders the file, with every extension's additions, and the page loads the styles and scripts its preview loads. On top of that:
+
+- Ticking a checkbox ticks it in the file.
+- The **Card width** slider sets how narrow cards get, so more or fewer fit side by side.
+- Moving the cursor in the editor brings its card into view, and double-clicking in the board puts the cursor on that line.
+- Like the tree preview, the board follows you to another Markdown file with a ` ```tree ` block and stays put for other files.
 
 ## Development
 

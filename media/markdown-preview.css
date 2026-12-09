@@ -1,23 +1,31 @@
 /* Tree Outline in the built-in Markdown preview (src/markdown-preview.js). */
 
-/* A board fills the preview's width; the preview's own body stays centered for other files. */
+/* A board fills the preview's width, with a narrower margin than the preview's 26px; the preview's own
+   body stays as it is for other files. */
 body:has(.tree-outline-board) {
   max-width: none;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
-/* Cards as wide as the pane allows, at least 340px each: one column in a narrow pane, several in a wide one. */
+/* Cards at least --tree-outline-card-width (treeOutline.cardWidth) wide: as many columns as the pane fits. */
 .tree-outline-board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 16px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tree-outline-card-width, 180px)), 1fr));
+  gap: 12px;
   align-items: start;
 }
 
 .tree-outline-card {
   min-width: 0;
-  padding: 0 16px 8px;
+  padding: 0 12px 4px;
   border: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35));
   border-radius: 6px;
+}
+
+.tree-outline-card > h2 {
+  margin-top: 12px;
+  padding-bottom: 4px;
 }
 
 /* A wide tree or diagram scrolls inside its card instead of stretching the column. */

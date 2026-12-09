@@ -1,0 +1,37 @@
+/* The board preview's own parts (src/board.js); the Markdown is styled by the built-in preview's styles
+   and media/markdown-preview.css. */
+
+body {
+  padding-top: 0;
+}
+
+.tree-outline-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 0;
+  background: var(--vscode-editor-background);
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.tree-outline-toolbar:hover {
+  opacity: 1;
+}
+
+.tree-outline-toolbar label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tree-outline-toolbar input[type="range"] {
+  width: 140px;
+}
+
+/* Ticking edits the file, so the boxes are live here (the built-in preview's are read-only). */
+.markdown-body input.task-list-item-checkbox {
+  cursor: pointer;
+}

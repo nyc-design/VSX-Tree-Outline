@@ -14,16 +14,18 @@ export function usesBoard(tokens, board) {
 }
 
 // Wraps each top-level ## section in a card, and the cards in one board. Text before the first ##
-// (a # title, an introduction) stays above the board at full width.
-function wrapSections(state, board) {
+// (a # title, an introduction) stays above the board at full width. cardWidth is the narrowest a card
+// gets before the board drops a column, in pixels.
+function wrapSections(state, board, cardWidth) {
   const { tokens } = state;
-  if (!usesBoard(tokens, board())) return;
+  if (!usesBoard(tokens, board)) return;
   const html = (content) => Object.assign(new state.Token('html_block', '', 0), { content });
+  const open = `<div class="tree-outline-board" style="--tree-outline-card-width: ${cardWidth}px">\n<section class="tree-outline-card">\n`;
   const wrapped = [];
   let cards = 0;
   for (const token of tokens) {
     if (token.type === 'heading_open' && token.tag === 'h2' && token.level === 0) {
-      wrapped.push(html(cards ? '</section>\n<section class="tree-outline-card">\n' : '<div class="tree-outline-board">\n<section class="tree-outline-card">\n'));
+      wrapped.push(html(cards ? '</section>\n<section class="tree-outline-card">\n' : open));
       cards += 1;
     }
     wrapped.push(token);
@@ -32,9 +34,9 @@ function wrapSections(state, board) {
   state.tokens = wrapped;
 }
 
-// The markdown-it plugin. render turns an outline into its tree with the current settings, and board
-// returns the treeOutline.board setting; both are read on each render, so a settings change shows on refresh.
-export function treeOutlinePlugin(md, { render, board }) {
+// The markdown-it plugin, with the current settings read on each render (a change shows on refresh):
+// render turns an outline into its tree, board() is treeOutline.board and cardWidth() treeOutline.cardWidth.
+export function treeOutlinePlugin(md, { render, board, cardWidth }) {
   const fence = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, index, options, env, self) => {
     const token = tokens[index];
@@ -43,6 +45,7 @@ export function treeOutlinePlugin(md, { render, board }) {
     token.attrJoin('class', 'tree-outline-diagram');
     return `<pre${self.renderAttrs(token)}><code>${md.utils.escapeHtml(render(token.content))}</code></pre>\n`;
   };
-  md.core.ruler.push('tree_outline_board', (state) => wrapSections(state, board));
-  md.use(tasklist);
+  md.core.ruler.push('tree_outline_board', (state) => wrapSections(state, board(), cardWidth()));
+  // No label: a click on an item's text shouldn't tick it (the board makes the boxes live).
+  md.use(tasklist, { label: false });
 }
