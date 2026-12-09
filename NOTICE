@@ -1,0 +1,6 @@
+Tree Outline includes code ported from tree-online by Nathan Friend
+(https://gitlab.com/nfriend/tree-online): src/tree.js from src/lib/parse-input.ts,
+src/lib/generate-tree.ts and src/lib/line-strings.ts, and test/tree.test.mjs from that
+project's tests. tree-online is licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0); its package.json also states MIT.
+The port changes the code only from TypeScript to JavaScript and drops its lodash helpers.

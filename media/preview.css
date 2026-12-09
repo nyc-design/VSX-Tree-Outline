@@ -1,0 +1,20 @@
+body {
+  padding: 12px 16px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+#tree {
+  margin: 0;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  line-height: 1.5;
+  user-select: text;
+}
+.empty {
+  color: var(--vscode-descriptionForeground);
+}

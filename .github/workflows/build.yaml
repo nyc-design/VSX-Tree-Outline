@@ -1,0 +1,45 @@
+name: Build
+
+# Builds, tests and packages the extension. A tag <id>-v<version>, i.e.
+# nyc-design.tree-outline-v0.1.0, releases it. The Coder-Workspaces installer
+# reads only <id>-v tags once a repository has any.
+on:
+  push:
+    branches: [main]
+    tags: ['nyc-design.tree-outline-v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Read the extension's id and version
+        id: manifest
+        run: |
+          echo "id=$(node -p 'const p = require("./package.json"); `${p.publisher}.${p.name}`')" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+      - run: npx --yes @vscode/vsce@3 package --no-dependencies -o "$GITHUB_WORKSPACE/tree-outline-${{ steps.manifest.outputs.version }}.vsix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tree-outline-vsix
+          path: tree-outline-${{ steps.manifest.outputs.version }}.vsix
+      - name: Check the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/') && startsWith(github.ref_name, format('{0}-v', steps.manifest.outputs.id))
+        run: test "$GITHUB_REF_NAME" = "${{ steps.manifest.outputs.id }}-v${{ steps.manifest.outputs.version }}"
+      - name: Release
+        if: github.ref_name == format('{0}-v{1}', steps.manifest.outputs.id, steps.manifest.outputs.version)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "tree-outline-${{ steps.manifest.outputs.version }}.vsix" --title "$GITHUB_REF_NAME" --generate-notes

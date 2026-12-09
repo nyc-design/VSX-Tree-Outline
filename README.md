@@ -1,0 +1,43 @@
+# Tree Outline
+
+Type an indented outline and see its folder tree beside it as you type, like [tree.nathanfriend.com](https://tree.nathanfriend.com). It's for sketching a project's file layout as the first step of an outline, then copying the tree to an agent.
+
+```tree
+services
+  backend
+    client_api
+  frontend
+```
+
+becomes
+
+```
+.
+└── services/
+    ├── backend/
+    │   └── client_api
+    └── frontend
+```
+
+## Use
+
+- **Tree Outline: New Outline** opens a new Markdown file with an empty ` ```tree ` block and the preview beside it. Save it like any file.
+- In any Markdown or text file, press the tree icon in the editor's title bar (**Tree Outline: Open Tree Preview to the Side**).
+- One item per line. Indent an item under the one above it to put it inside. Blank lines are skipped, and a leading `- ` bullet is ignored.
+- In Markdown, the preview shows the ` ```tree ` block the cursor is in. A file without ` ```tree ` blocks is one outline.
+- **Copy** in the preview, or **Tree Outline: Copy Tree**, copies the tree.
+- The preview's switches match the website's: **Fancy** (`├──` or ASCII `|--`), **Full path**, **Trailing /** and **Root .**. They are the `treeOutline.*` settings.
+- With `treeOutline.writeOnSave` on, saving a Markdown file puts each ` ```tree ` block's tree in a ` ```tree-output ` block right after it, so the file holds both.
+
+## Development
+
+```sh
+npm ci
+npm test
+npm run build
+npx @vscode/vsce package --no-dependencies
+```
+
+Pushing a tag `nyc-design.tree-outline-v<version>` releases the VSIX, after checking the version against `package.json`. Coder-Workspaces installs it by naming it in an image manifest's `github` key: `"nyc-design.tree-outline": "nyc-design/VSX-Tree-Outline"`.
+
+The parser and the tree drawing are ported from [tree-online](https://gitlab.com/nfriend/tree-online) by Nathan Friend (see [NOTICE](NOTICE)); its tests run against the port.

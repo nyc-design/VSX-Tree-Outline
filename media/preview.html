@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{cspSource}}; style-src {{cspSource}} 'unsafe-inline'; font-src {{cspSource}};">
+  <link rel="stylesheet" href="{{style}}">
+</head>
+<body>
+  <div class="toolbar">
+    <vscode-button id="copy" icon="copy">Copy</vscode-button>
+    <vscode-checkbox data-option="fancy" label="Fancy"></vscode-checkbox>
+    <vscode-checkbox data-option="fullPath" label="Full path"></vscode-checkbox>
+    <vscode-checkbox data-option="trailingSlash" label="Trailing /"></vscode-checkbox>
+    <vscode-checkbox data-option="rootDot" label="Root ."></vscode-checkbox>
+  </div>
+  <pre id="tree"></pre>
+  <p id="empty" class="empty" hidden>Type an indented outline in a Markdown or text file, one item per line, and its tree shows here. In Markdown, put it in a <code>```tree</code> block.</p>
+  <script src="{{script}}"></script>
+</body>
+</html>

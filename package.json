@@ -1,0 +1,98 @@
+{
+  "name": "tree-outline",
+  "displayName": "Tree Outline",
+  "description": "Type an indented outline and see its folder tree diagram beside it as you type, like tree.nathanfriend.com. Copy it, or keep it in the Markdown file.",
+  "version": "0.1.0",
+  "publisher": "nyc-design",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nyc-design/VSX-Tree-Outline.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown",
+    "onLanguage:plaintext",
+    "onWebviewPanel:treeOutline.preview"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "treeOutline.openPreview",
+        "title": "Open Tree Preview to the Side",
+        "category": "Tree Outline",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "treeOutline.copyTree",
+        "title": "Copy Tree",
+        "category": "Tree Outline",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "treeOutline.newOutline",
+        "title": "New Outline",
+        "category": "Tree Outline"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "treeOutline.openPreview",
+          "when": "editorLangId == markdown || editorLangId == plaintext",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Tree Outline",
+      "properties": {
+        "treeOutline.fancy": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw the tree with box-drawing lines (├──). Off uses ASCII (|--)."
+        },
+        "treeOutline.fullPath": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show each item's full path."
+        },
+        "treeOutline.trailingSlash": {
+          "type": "boolean",
+          "default": true,
+          "description": "Add / to items that have items under them."
+        },
+        "treeOutline.rootDot": {
+          "type": "boolean",
+          "default": true,
+          "description": "Start the tree with a . line."
+        },
+        "treeOutline.writeOnSave": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "When a Markdown file is saved, put each ` ```tree ` block's tree in a ` ```tree-output ` block right after it, so the file holds both."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test 'test/**/*.test.mjs'"
+  },
+  "devDependencies": {
+    "@vscode-elements/elements": "^2.5.1",
+    "esbuild": "^0.25.0"
+  }
+}
