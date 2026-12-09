@@ -1,9 +1,10 @@
 // Tree Outline: type an indented outline and see its tree diagram beside it as you type, like
-// tree.nathanfriend.com. The preview follows the Markdown or plain-text editor in use and shows the
-// ```tree block the cursor is in, or the whole file when it has no ```tree blocks (src/outline.js).
+// tree.nathanfriend.com. The preview follows the editor in use when it holds an outline (followsFile in
+// src/outline.js) and shows the ```tree block the cursor is in. Opening the preview or copying from a
+// Markdown file without ```tree blocks treats the whole file as one outline.
 import * as vscode from 'vscode';
 import { generateTree, parseInput } from './tree.js';
-import { outlineAt, treeOutputEdits } from './outline.js';
+import { followsFile, outlineAt, treeOutputEdits } from './outline.js';
 
 const VIEW_TYPE = 'treeOutline.preview';
 const OUTLINE_LANGUAGES = ['markdown', 'plaintext'];
@@ -13,6 +14,7 @@ const OPTION_KEYS = ['fancy', 'fullPath', 'trailingSlash', 'rootDot'];
 const settings = () => vscode.workspace.getConfiguration('treeOutline');
 const options = () => Object.fromEntries(OPTION_KEYS.map((key) => [key, settings().get(key)]));
 const isOutline = (document) => OUTLINE_LANGUAGES.includes(document?.languageId);
+const follows = (document) => Boolean(document) && followsFile(document.languageId, document.getText());
 
 export function render(outline, { fancy, fullPath, trailingSlash, rootDot } = options()) {
   return generateTree(parseInput(outline), { charset: fancy ? 'utf-8' : 'ascii', fullPath, trailingDirSlash: trailingSlash, rootDot });
@@ -31,7 +33,7 @@ function copyTree(tree) {
 // The one preview panel. source is the document it shows, kept while focus is in the preview itself.
 function createPreview(context) {
   let panel = null;
-  let source = isOutline(vscode.window.activeTextEditor?.document) ? vscode.window.activeTextEditor.document : null;
+  let source = follows(vscode.window.activeTextEditor?.document) ? vscode.window.activeTextEditor.document : null;
   let posted = '';
 
   function update() {
@@ -85,7 +87,7 @@ function createPreview(context) {
 
   context.subscriptions.push(
     vscode.window.onDidChangeActiveTextEditor((editor) => {
-      if (!isOutline(editor?.document)) return;
+      if (!follows(editor?.document)) return;
       source = editor.document;
       update();
     }),

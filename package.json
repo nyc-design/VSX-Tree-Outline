@@ -2,7 +2,7 @@
   "name": "tree-outline",
   "displayName": "Tree Outline",
   "description": "Type an indented outline and see its folder tree diagram beside it as you type, like tree.nathanfriend.com. Copy it, or keep it in the Markdown file.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "nyc-design",
   "license": "MIT",
   "repository": {

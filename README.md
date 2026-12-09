@@ -24,7 +24,8 @@ becomes
 - **Tree Outline: New Outline** opens a new Markdown file with an empty ` ```tree ` block and the preview beside it. Save it like any file.
 - In any Markdown or text file, press the tree icon in the editor's title bar (**Tree Outline: Open Tree Preview to the Side**).
 - One item per line. Indent an item under the one above it to put it inside. Blank lines are skipped, and a leading `- ` bullet is ignored.
-- In Markdown, the preview shows the ` ```tree ` block the cursor is in. A file without ` ```tree ` blocks is one outline.
+- In Markdown, the preview shows the ` ```tree ` block the cursor is in.
+- The preview follows you to another text file or Markdown file with a ` ```tree ` block. Other Markdown files, such as a README, and code files leave it on the outline it shows. Opening the preview from a Markdown file without ` ```tree ` blocks treats the whole file as one outline.
 - **Copy** in the preview, or **Tree Outline: Copy Tree**, copies the tree.
 - The preview's switches match the website's: **Fancy** (`├──` or ASCII `|--`), **Full path**, **Trailing /** and **Root .**. They are the `treeOutline.*` settings.
 - With `treeOutline.writeOnSave` on, saving a Markdown file puts each ` ```tree ` block's tree in a ` ```tree-output ` block right after it, so the file holds both.
