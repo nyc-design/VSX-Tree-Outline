@@ -1,6 +1,9 @@
 // The board preview's own part of its page (src/board.js). The built-in preview's script (media/index.js)
 // shows and updates the content, in a .markdown-body it adds after this script runs; this adds live
 // checkboxes, the card width slider, and scroll sync that understands cards side by side.
+import { lineAtPosition, lineSpans, positionOfLine } from './line-map.js';
+import { createUserScroll } from './user-scroll.js';
+
 const vscode = acquireVsCodeApi();
 // index.js acquires the API too, and a page may acquire it only once, so index.js gets this one.
 window.acquireVsCodeApi = () => vscode;
@@ -17,68 +20,47 @@ const setWidth = (width) => {
 };
 
 const toolbar = document.querySelector('.tree-outline-toolbar');
-// Lined elements (the rendered elements carry their source line in data-line), in document order, which
-// is also line order, with their position in the page.
+// Lined elements (the rendered elements carry their source line in data-line), in document order, with
+// their position in the page. The last is the marker for the line after the last, which has no height.
 function linedElements() {
   const elements = [];
   for (const element of content()?.querySelectorAll('[data-line]') ?? []) {
+    // Not laid out, e.g. inside a closed <details>.
+    if (!element.getClientRects().length) continue;
     const rect = element.getBoundingClientRect();
-    if (!rect.height) continue;
-    elements.push({ element, line: Number(element.dataset.line), top: rect.top + window.scrollY, bottom: rect.bottom + window.scrollY });
+    elements.push({ line: Number(element.dataset.line), top: rect.top + window.scrollY, bottom: rect.bottom + window.scrollY });
   }
   return elements;
 }
 
 // The page's top, below the sticky toolbar, in page coordinates.
 const visibleTop = () => window.scrollY + toolbar.offsetHeight;
-// Scrolls set here, or caused by an update to the content, don't scroll the editor; the user's own do.
-let ignoreScrollUntil = 0;
-for (const type of ['wheel', 'pointerdown', 'keydown']) {
-  window.addEventListener(type, () => { ignoreScrollUntil = 0; }, { capture: true, passive: true });
-}
+// Only the user's own scrolling of the board scrolls the editor. A scroll set here, or caused by the
+// content changing (e.g. Mermaid redrawing), follows no input in the board, however late it comes.
+const userScroll = createUserScroll();
+const listen = (type, handler) => window.addEventListener(type, handler, { capture: true, passive: true });
+for (const type of ['wheel', 'keydown', 'touchmove']) listen(type, () => userScroll.input(performance.now()));
+listen('pointerdown', () => userScroll.press());
+for (const type of ['pointerup', 'pointercancel', 'blur']) listen(type, () => userScroll.release(performance.now()));
+// A pointer released outside the board may send no pointerup here; its next move shows no button down.
+listen('pointermove', (event) => { if (!event.buttons) userScroll.release(performance.now()); });
 function scrollPageTo(top) {
-  ignoreScrollUntil = performance.now() + 100;
   window.scrollTo(window.scrollX, Math.max(0, top - toolbar.offsetHeight));
 }
 
-// Puts source line at the top. Between previous (the last element at or above the line) and next, the
-// position is interpolated: down to next when next is below in the same card, otherwise through previous,
-// e.g. for the last paragraph of a card whose next line starts the card to its right.
+// Puts source line at the top (src/line-map.js).
 function scrollToLine(line) {
-  if (line <= 0) return scrollPageTo(0);
-  const elements = linedElements();
-  const previous = elements.findLast((entry) => entry.line <= line);
-  if (!previous) return scrollPageTo(0);
-  const next = elements.find((entry) => entry.line > line);
-  const fraction = next ? (line - previous.line) / (next.line - previous.line) : 0;
-  if (next && next.top > previous.top) return scrollPageTo(previous.top + fraction * (next.top - previous.top));
-  return scrollPageTo(previous.top + fraction * (previous.bottom - previous.top));
+  scrollPageTo(line <= 0 ? 0 : positionOfLine(lineSpans(linedElements()), line) ?? 0);
 }
 
-// The source line at the page's top, fractional within an element. With cards side by side, the leftmost
-// card's line wins, as it comes first in the file.
-function lineAtTop() {
-  const top = visibleTop();
-  const elements = linedElements();
-  const crossing = elements.filter((entry) => entry.top <= top && entry.bottom > top);
-  // The innermost, e.g. a list item's paragraph rather than the whole list.
-  const innermost = crossing.filter((entry) => !crossing.some((other) => other !== entry && entry.element.contains(other.element)));
-  if (innermost.length) {
-    const hit = innermost.reduce((first, entry) => (entry.line < first.line ? entry : first));
-    const nextLine = elements.find((entry) => entry.line > hit.line && !hit.element.contains(entry.element))?.line ?? hit.line + 1;
-    return hit.line + ((top - hit.top) / (hit.bottom - hit.top)) * (nextLine - hit.line);
-  }
-  // In a gap between elements: the first line below the top.
-  const below = elements.filter((entry) => entry.top > top);
-  return below.length ? Math.min(...below.map((entry) => entry.line)) : elements.at(-1)?.line;
-}
+// The source line at the page's top, fractional, or undefined for a page with no lined elements.
+const lineAtTop = () => lineAtPosition(lineSpans(linedElements()), visibleTop());
 
 let scrollTimer = null;
 window.addEventListener('scroll', () => {
-  if (performance.now() < ignoreScrollUntil || scrollTimer) return;
+  if (!userScroll.scrolled(performance.now()) || scrollTimer) return;
   scrollTimer = setTimeout(() => {
     scrollTimer = null;
-    if (performance.now() < ignoreScrollUntil) return;
     const line = lineAtTop();
     if (line !== undefined) vscode.postMessage({ type: 'scrollEditor', line });
   }, 50);
@@ -106,20 +88,37 @@ new MutationObserver(() => {
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
 
 let widthSaveTimer = null;
+
+// Holds the content's height through an update, so the scroll position isn't cut short while a diagram is
+// redrawn, e.g. to the top when a ticked checkbox renders the page again. Mermaid redraws well after the
+// update, later still in a busy page, so the hold lasts until the page has stopped changing.
+const SETTLE_MS = 500;
+const HOLD_MAX_MS = 10000;
 let releaseHeightTimer = null;
+let holdEndsAt = 0;
+const settling = new MutationObserver(() => waitToSettle());
+function releaseHeight() {
+  settling.disconnect();
+  const root = content();
+  if (root) root.style.minHeight = '';
+}
+function waitToSettle() {
+  clearTimeout(releaseHeightTimer);
+  releaseHeightTimer = setTimeout(releaseHeight, Math.max(0, Math.min(SETTLE_MS, holdEndsAt - performance.now())));
+}
+function holdHeight() {
+  const root = content();
+  if (!root) return;
+  root.style.minHeight = `${root.offsetHeight}px`;
+  holdEndsAt = performance.now() + HOLD_MAX_MS;
+  settling.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+  waitToSettle();
+}
+
 // Runs before index.js's handler for the same message (this script runs first).
 window.addEventListener('message', ({ data: message }) => {
   if (message.type === 'updateContent') {
-    // As in the built-in preview, the page settling after an update (e.g. Mermaid redrawing) isn't a scroll by the user.
-    ignoreScrollUntil = performance.now() + 300;
-    // Holds the page's height while index.js updates it, so the scroll position isn't cut short, e.g. to
-    // the top when a ticked checkbox renders the page again. Mermaid redraws a moment later, so the hold lasts until it has.
-    const root = content();
-    if (root) {
-      root.style.minHeight = `${root.offsetHeight}px`;
-      clearTimeout(releaseHeightTimer);
-      releaseHeightTimer = setTimeout(() => { root.style.minHeight = ''; }, 1000);
-    }
+    holdHeight();
     if (!widthSaveTimer) setWidth(message.cardWidth);
     // The built-in preview's styles size the text with these (markdown.preview.fontSize etc.).
     for (const [name, value] of Object.entries(message.fonts)) {
@@ -127,7 +126,8 @@ window.addEventListener('message', ({ data: message }) => {
       else document.documentElement.style.setProperty(name, value);
     }
   }
-  if (message.type === 'scrollToLine') scrollToLine(message.line);
+  // While the user scrolls the board, the board leads: the editor's answer to that scroll doesn't pull it back.
+  if (message.type === 'scrollToLine' && !userScroll.active(performance.now())) scrollToLine(message.line);
 });
 
 slider.addEventListener('input', () => {
