@@ -11,8 +11,10 @@ const VIEW_TYPE = 'treeOutline.board';
 const BUILT_IN_MARKDOWN = 'vscode.markdown-language-features';
 // Waits this long after a keystroke before rendering again, so typing stays smooth.
 const RENDER_DELAY_MS = 120;
-// The editor ignores its own scroll events this long after the board scrolled it, so the two don't chase each other.
-const SCROLL_ECHO_MS = 150;
+// The editor's visible lines changing this soon after the board scrolled it is that scroll arriving, not the
+// user's. The editor also doesn't land on the exact line (it leaves room for its sticky scroll lines), so
+// taking it for the user's scroll would pull the board back a few lines.
+const SCROLL_ECHO_MS = 500;
 export const CARD_WIDTH = { min: 120, max: 600, fallback: 180 };
 export const clampCardWidth = (value) => Math.max(CARD_WIDTH.min, Math.min(CARD_WIDTH.max, Math.round(Number(value)) || CARD_WIDTH.fallback));
 
@@ -110,6 +112,8 @@ export function createBoard(context, { follows, cardWidth, setCardWidth }) {
   let renderTimer = null;
   let rendering = Promise.resolve();
   let boardScrolledEditorAt = 0;
+  // Each editor's top line when it last reported its visible lines.
+  const editorTops = new WeakMap();
   // The file's version the page was built from: a page that's ready renders again only if the file changed
   // since, as a needless update would cancel the first drawing of a Mermaid diagram.
   let pageVersion = -1;
@@ -135,10 +139,14 @@ export function createBoard(context, { follows, cardWidth, setCardWidth }) {
 
   // The editor's top line, so the page scrolls to the card or paragraph that line is in.
   function scrollBoard(editor) {
-    if (!panel || editor.document !== source || Date.now() - boardScrolledEditorAt < SCROLL_ECHO_MS) return;
-    if (!previewConfig(source).scrollPreviewWithEditor) return;
+    if (!panel || editor.document !== source) return;
     const top = editor.visibleRanges[0]?.start.line;
-    if (top !== undefined) panel.webview.postMessage({ type: 'scrollToLine', line: top });
+    // Typing changes the visible lines too, e.g. a new last line. With the top line where it was, the board
+    // stays put, instead of going back to that line (the top of the page for a file that fits in the editor).
+    if (top === undefined || top === editorTops.get(editor)) return;
+    editorTops.set(editor, top);
+    if (Date.now() - boardScrolledEditorAt < SCROLL_ECHO_MS || !previewConfig(source).scrollPreviewWithEditor) return;
+    panel.webview.postMessage({ type: 'scrollToLine', line: top });
   }
 
   // Scrolls the editor so line (fractional, e.g. 12.5 is halfway through line 12) is at its top, as the built-in preview does.
